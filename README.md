@@ -4,7 +4,7 @@ Proyecto grupal de la Universidad Austral: pipeline reutilizable para Adult Inco
 
 ## Estado
 
-Estructura inicial preparada. Todavía no se descargaron datos, implementaron funciones ni entrenaron modelos. El entorno Python y sus versiones están pendientes de verificar. Este repositorio aún no constituye una solución ejecutable del examen.
+Estructura inicial preparada. Todavía no se descargaron datos, implementaron funciones ni entrenaron modelos. El usuario comprobó en la VM Python 3.14.4, las versiones de las bibliotecas y su importación conjunta. Este repositorio aún no constituye una solución ejecutable del examen.
 
 ## Organización
 
@@ -13,7 +13,7 @@ Estructura inicial preparada. Todavía no se descargaron datos, implementaron fu
 - `src/toolkit.py`: funciones reutilizables que importarán los notebooks.
 - `notebooks/`: análisis, en el orden de la consigna.
 - `reports/`: gráficos, tablas y reporte final.
-- `requirements.txt`: se completará con las versiones realmente verificadas.
+- `requirements.txt`: versiones reportadas por el entorno de la VM e importadas correctamente.
 - `CONTRATO.md`: alcance, fuentes y comprobaciones pendientes.
 
 ## Secuencia de trabajo
@@ -34,7 +34,7 @@ Una rama por tarea y una solicitud de cambios (pull request) para integrar en `m
 
 ## Ejecución
 
-Pendiente de preparar y verificar el entorno. No ejecutar `pip install -r requirements.txt` como si ya instalara las dependencias: el archivo contiene únicamente una indicación de estado.
+El entorno utilizado tiene Python 3.14.4. `requirements.txt` registra las bibliotecas principales, no un bloqueo exhaustivo de dependencias transitivas. El usuario verificó versiones e importaciones en canaritos-b-v2; todavía no se probó una instalación desde cero ni el entrenamiento.
 
 Cuando exista una primera ejecución validada se documentarán aquí: preparación del entorno, descarga de datos, orden de notebooks, rutas de resultados y aplicación a un dataset nuevo mediante configuración de objetivo, tarea y tipos de columnas.
 
