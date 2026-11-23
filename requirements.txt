@@ -1,0 +1,2 @@
+# PENDIENTE: registrar bibliotecas y versiones después de verificar el entorno Python.
+# Este archivo inicial no instala dependencias ni representa un entorno reproducible.
