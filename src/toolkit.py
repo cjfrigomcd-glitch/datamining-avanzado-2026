@@ -1,6 +1,153 @@
-"""Utilidades del ejercicio 10, pendientes de implementación por bloques.
-
-Se integrarán evaluate_model (ejercicio 4), explain_model (ejercicio 7)
-y plot_learning_curves (ejercicio 1), con soporte para ambas tareas.
-Este archivo todavía no define funciones ejecutables.
 """
+toolkit.py — Caja de herramientas del grupo
+Examen Data Mining Avanzado 2026 — Universidad Austral
+
+Acá viven TODAS las funciones reutilizables del examen. Cada integrante agrega
+la suya en su sección. Los notebooks las usan con, por ejemplo:
+
+    from src.toolkit import evaluate_model
+
+Reglas del grupo (acordadas en la primera reunión):
+- Cada función empieza con un comentario (docstring) que dice qué recibe y qué devuelve.
+- Semilla por defecto: random_state=42.
+- Nadie cambia lo que una función recibe o devuelve sin avisar al grupo.
+"""
+
+from __future__ import annotations
+
+import numpy as np
+import pandas as pd
+from sklearn.base import is_classifier, is_regressor
+from sklearn.model_selection import KFold, StratifiedKFold, cross_validate
+
+
+# ═════════════════════════════════════════════════════════════════════════════
+# EJERCICIO 4 — evaluate_model
+# Autora: Yuri Vielma
+# La usan: Ejercicio 7 (Yuri Vielma), Ejercicio 8 (Alexandra Cremydas),
+#          Ejercicio 10 (Julian Frigo)
+# ═════════════════════════════════════════════════════════════════════════════
+
+# Métricas de cada tipo de problema: nombre en la tabla → nombre que entiende scikit-learn.
+# Los errores (rmse, mae) scikit-learn los devuelve en NEGATIVO ("neg_..."), porque
+# quiere que en todas las métricas "más alto = mejor". Más abajo les damos vuelta el signo.
+_METRICAS = {
+    "clasificacion": {
+        "accuracy": "accuracy",
+        "f1": "f1",
+        "roc_auc": "roc_auc",
+    },
+    "regresion": {
+        "rmse": "neg_root_mean_squared_error",
+        "mae": "neg_mean_absolute_error",
+        "r2": "r2",
+    },
+}
+
+
+def evaluate_model(model, X, y, k=5, task="clasificacion", random_state=42, n_jobs=-1,
+                   return_train_score=False):
+    """
+    Evalúa un modelo con validación cruzada k-fold y resume cada métrica
+    con su media y su desvío entre los k folds.
+
+    Recibe:
+        model: un modelo de scikit-learn SIN entrenar, o un Pipeline
+               (preparación de datos + modelo). Con un Pipeline, la preparación
+               se ajusta solo con la parte de entrenamiento de cada fold
+               (así se evita el data leakage).
+        X: tabla con las variables (DataFrame o array).
+        y: la respuesta que se quiere predecir.
+           - En clasificación tiene que ser binaria con valores 0 y 1,
+             donde 1 = la clase positiva (la que se quiere detectar).
+        k: en cuántas partes se cortan los datos (por defecto 5, mínimo 2).
+        task: "clasificacion" o "regresion". Define qué métricas se calculan
+              y cómo se cortan los datos. Da igual mayúsculas, tildes o espacios
+              ("Clasificación" también sirve).
+        random_state: semilla para mezclar las filas antes de cortarlas (por defecto 42).
+        n_jobs: cuántos núcleos usar (-1 = todos; acelera el Ejercicio 8).
+        return_train_score: si es True, agrega la media y el desvío en
+              entrenamiento, para comparar con validación y detectar sobreajuste.
+
+    Devuelve:
+        Una tabla (DataFrame) con una fila por métrica y las columnas
+        "media" y "desvio" (de validación):
+            - Clasificación: accuracy, f1, roc_auc.
+            - Regresión: rmse, mae, r2 (rmse y mae ya en positivo).
+        Con return_train_score=True, además "media_train" y "desvio_train".
+
+    Ejemplo:
+        tabla = evaluate_model(modelo, X, y, k=5)
+        tabla.loc["accuracy", "media"]   # un solo número (lo usa el Ejercicio 8)
+
+    Notas:
+        - Clasificación: StratifiedKFold (cada fold mantiene la proporción de clases).
+          Regresión: KFold. En los dos casos, con shuffle=True y la semilla dada.
+        - El desvío es el muestral (divide por k - 1), el que calcula pandas.
+        - Si el modelo no coincide con task (por ejemplo, un modelo de regresión
+          con task="clasificacion"), se frena con un mensaje que dice qué corregir.
+    """
+    # ─── 1. Revisar lo que recibimos (fallar rápido, con mensajes claros) ───
+    # Aceptamos task escrito de distintas formas: "Clasificación", " regresion ", "REGRESIÓN"…
+    # strip() saca espacios de los costados, lower() pasa a minúsculas y replace() saca la tilde.
+    task = str(task).strip().lower().replace("ó", "o")
+    if task not in _METRICAS:
+        raise ValueError(f"task tiene que ser 'clasificacion' o 'regresion'; se recibió {task!r}.")
+    # ¿El modelo es del mismo tipo que el task? Si no coinciden, los números saldrían sin sentido.
+    # is_regressor / is_classifier le preguntan al modelo de qué tipo es (con un Pipeline, miran el último paso).
+    if task == "clasificacion" and is_regressor(model):
+        raise ValueError("El modelo es de regresión, pero task='clasificacion' (el valor por defecto). "
+                         "Agregá task='regresion' a la llamada.")
+    if task == "regresion" and is_classifier(model):
+        raise ValueError("El modelo es de clasificación, pero task='regresion'. "
+                         "Poné task='clasificacion' (o sacá task de la llamada).")
+    if not isinstance(k, (int, np.integer)) or k < 2:
+        raise ValueError(f"k tiene que ser un número entero mayor o igual a 2; se recibió {k!r}.")
+    if len(X) != len(y):
+        raise ValueError(f"X tiene {len(X)} filas pero y tiene {len(y)}; tienen que coincidir.")
+    if len(y) < k:
+        raise ValueError(f"Hay {len(y)} filas: no alcanzan para cortarlas en k={k} partes.")
+    if task == "clasificacion":
+        valores_y = sorted(pd.unique(np.asarray(y)).tolist())
+        if valores_y != [0, 1]:
+            raise ValueError(
+                "En clasificación, y tiene que tener exactamente los valores 0 y 1 "
+                f"(1 = clase positiva); se encontró {valores_y}. "
+                "Convertí la respuesta a 0/1 antes de llamar a la función."
+            )
+
+    # ─── 2. Elegir cómo cortar los datos ───
+    # shuffle=True mezcla las filas antes de cortar, por si el dataset viene ordenado
+    # (por ejemplo, todos los casos de una clase primero).
+    if task == "clasificacion":
+        cortador = StratifiedKFold(n_splits=k, shuffle=True, random_state=random_state)
+    else:
+        cortador = KFold(n_splits=k, shuffle=True, random_state=random_state)
+
+    # ─── 3. Validación cruzada ───
+    # cross_validate entrena una copia limpia del modelo en cada fold y mide
+    # todas las métricas de una vez. error_score="raise": si algo falla, que avise.
+    metricas = _METRICAS[task]
+    resultados = cross_validate(
+        model, X, y,
+        cv=cortador,
+        scoring=metricas,
+        n_jobs=n_jobs,
+        return_train_score=return_train_score,
+        error_score="raise",
+    )
+
+    # ─── 4. Armar la tabla: media y desvío de cada métrica ───
+    filas = {}
+    for nombre, codigo_sklearn in metricas.items():
+        signo = -1 if codigo_sklearn.startswith("neg_") else 1   # damos vuelta los errores
+        valid = signo * pd.Series(resultados[f"test_{nombre}"])
+        fila = {"media": valid.mean(), "desvio": valid.std()}    # std de pandas: divide por k - 1
+        if return_train_score:
+            train = signo * pd.Series(resultados[f"train_{nombre}"])
+            fila.update({"media_train": train.mean(), "desvio_train": train.std()})
+        filas[nombre] = fila
+
+    tabla = pd.DataFrame.from_dict(filas, orient="index")
+    tabla.index.name = "metrica"
+    return tabla
