@@ -1,0 +1,11 @@
+{
+  "parametros": {
+    "modelo__regressor__gamma": 0.01,
+    "modelo__regressor__epsilon": 0.05,
+    "modelo__regressor__C": 100.0
+  },
+  "score_seleccion_cv3": -31045.464724764708,
+  "scoring": "neg_root_mean_squared_error",
+  "segundos_busqueda_y_cv5": 1.9949080430001231,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

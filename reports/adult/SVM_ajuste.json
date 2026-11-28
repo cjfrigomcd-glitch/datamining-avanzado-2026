@@ -1,0 +1,10 @@
+{
+  "parametros": {
+    "modelo__class_weight": null,
+    "modelo__C": 0.01
+  },
+  "score_seleccion_cv3": 0.9051977807147384,
+  "scoring": "roc_auc",
+  "segundos_busqueda_y_cv5": 3.8991770909997285,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

@@ -9,8 +9,8 @@ from src.toolkit import evaluate_model
 | Función | Ejercicio | Autor/a | Estado |
 |---|---|---|---|
 | `evaluate_model` | 4 | Yuri Vielma | ✅ Lista |
-| `explain_model` | 7 | Yuri Vielma | Pendiente |
-| `plot_learning_curves` | 1 | Juan Pressacco | Pendiente |
+| `explain_model` | 7 | Integración del proyecto | Implementada; pendiente contraste con aporte P7 |
+| `plot_learning_curves` | 1 | Integración del proyecto | Implementada; aporte P1 en `EJ 1/01_redes.ipynb` usa otra interfaz |
 
 **Reglas del grupo**
 - Cada función tiene un docstring que dice qué recibe y qué devuelve. Se ve con `help(nombre_de_la_funcion)`.

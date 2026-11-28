@@ -1,0 +1,32 @@
+{
+  "revision": "Comprobación de resultados y revisión del código",
+  "checks": [
+    {
+      "dataset": "adult",
+      "modelos": 4,
+      "estado": "aprobado",
+      "controles": [
+        "hash raw",
+        "particiones disjuntas y completas",
+        "predicciones reproducidas desde modelos",
+        "metricas recalculadas",
+        "CV tabla consistente",
+        "seleccion por CV3"
+      ]
+    },
+    {
+      "dataset": "ames",
+      "modelos": 4,
+      "estado": "aprobado",
+      "controles": [
+        "hash raw",
+        "particiones disjuntas y completas",
+        "predicciones reproducidas desde modelos",
+        "metricas recalculadas",
+        "CV tabla consistente",
+        "seleccion por CV3"
+      ]
+    }
+  ],
+  "no_reentrenamiento": true
+}

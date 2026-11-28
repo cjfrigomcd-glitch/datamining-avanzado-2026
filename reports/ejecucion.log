@@ -1,0 +1,10 @@
+adult: optimizando SVM
+adult: optimizando RandomForest
+adult: optimizando GradientBoosting
+adult: optimizando MLP
+adult: seleccionado GradientBoosting; interpretación
+ames: optimizando SVM
+ames: optimizando RandomForest
+ames: optimizando GradientBoosting
+ames: optimizando MLP
+ames: seleccionado GradientBoosting; interpretación

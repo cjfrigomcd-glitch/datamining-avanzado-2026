@@ -1,0 +1,5 @@
+{
+  "modelo": "GradientBoosting",
+  "criterio": "roc_auc",
+  "regla": "Máximo score medio de búsqueda CV3 en desarrollo; test no participa."
+}

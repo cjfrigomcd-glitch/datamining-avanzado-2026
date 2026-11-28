@@ -1,0 +1,12 @@
+{
+  "parametros": {
+    "modelo__n_estimators": 250,
+    "modelo__min_samples_leaf": 1,
+    "modelo__max_features": 0.7,
+    "modelo__max_depth": null
+  },
+  "score_seleccion_cv3": -31073.74091534228,
+  "scoring": "neg_root_mean_squared_error",
+  "segundos_busqueda_y_cv5": 18.322321095000007,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

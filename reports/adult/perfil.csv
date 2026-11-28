@@ -1,0 +1,15 @@
+variable,tipo,faltantes,faltantes_pct,valores_distintos
+age,int64,0,0.0,74
+workclass,object,2799,5.7307235575938735,8
+fnlwgt,int64,0,0.0,28523
+education,object,0,0.0,16
+education-num,int64,0,0.0,16
+marital-status,object,0,0.0,7
+occupation,object,2809,5.751197739650301,14
+relationship,object,0,0.0,6
+race,object,0,0.0,5
+sex,object,0,0.0,2
+capital-gain,int64,0,0.0,123
+capital-loss,int64,0,0.0,99
+hours-per-week,int64,0,0.0,96
+native-country,object,857,1.7546374022357807,41

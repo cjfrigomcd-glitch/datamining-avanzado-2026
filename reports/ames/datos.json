@@ -1,0 +1,37 @@
+{
+  "dataset": "ames",
+  "openml": {
+    "id": "42165",
+    "name": "house_prices",
+    "version": "1",
+    "description_version": "1",
+    "format": "arff",
+    "creator": "OkCupid",
+    "collection_date": "NA",
+    "upload_date": "2019-10-04T12:57:32",
+    "language": "English",
+    "licence": "NA",
+    "url": "https://openml.org/data/v1/download/21754539/house_prices.arff",
+    "parquet_url": "https://data.openml.org/datasets/0004/42165/dataset_42165.pq",
+    "file_id": "21754539",
+    "default_target_attribute": "SalePrice",
+    "version_label": "0.1",
+    "visibility": "public",
+    "original_data_url": "https://www.kaggle.com/c/house-prices-advanced-regression-techniques/overview",
+    "paper_url": "https://www.kaggle.com/c/house-prices-advanced-regression-techniques/overview",
+    "status": "active",
+    "processing_date": "2019-10-04 12:58:02",
+    "md5_checksum": "d5ca59f8d02b1b1c127034392c0f995f"
+  },
+  "rows": 1460,
+  "predictors": 79,
+  "excluded": [
+    "Id"
+  ],
+  "target": "SalePrice",
+  "task": "regresion",
+  "raw_sha256": "dfe3c1f953fe72fa93d6e1d659439ecea80e22a81b00bcd5dc1989dab5968ba7",
+  "exact_duplicate_rows_X_y": 0,
+  "duplicates_policy": "Se conservan registros; no se dispone de identificador de persona en Adult.",
+  "categorical_na_policy": "Imputación modal según consigna; en Ames algunos NA pueden representar ausencia de atributo, limitación de esta base."
+}

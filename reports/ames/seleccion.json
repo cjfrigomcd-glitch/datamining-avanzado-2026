@@ -1,0 +1,5 @@
+{
+  "modelo": "GradientBoosting",
+  "criterio": "neg_root_mean_squared_error",
+  "regla": "Máximo score medio de búsqueda CV3 en desarrollo; test no participa."
+}

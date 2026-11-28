@@ -151,3 +151,80 @@ def evaluate_model(model, X, y, k=5, task="clasificacion", random_state=42, n_jo
     tabla = pd.DataFrame.from_dict(filas, orient="index")
     tabla.index.name = "metrica"
     return tabla
+
+
+# EJERCICIOS 1 y 7: funciones utilizadas por el proyecto integrador.
+# No se atribuyen a los responsables de las mini-prácticas aún pendientes.
+def explain_model(model, X_test, y_test, *, scoring=None, n_repeats=5,
+                  random_state=42, n_jobs=1, top_n=20):
+    """Recibe un modelo ajustado y datos; devuelve un gráfico de permutación.
+
+    Permuta columnas originales: si model es un Pipeline, evalúa el flujo completo.
+    La tabla completa queda disponible como ax.importance_table para guardarla.
+    El scoring por defecto es AUC en clasificación binaria y RMSE negativo
+    en regresión. Una importancia positiva indica pérdida al permutar.
+    """
+    import matplotlib.pyplot as plt
+    from sklearn.inspection import permutation_importance
+
+    if scoring is None:
+        scoring = "roc_auc" if is_classifier(model) else "neg_root_mean_squared_error"
+    result = permutation_importance(
+        model, X_test, y_test, scoring=scoring, n_repeats=n_repeats,
+        random_state=random_state, n_jobs=n_jobs,
+    )
+    names = list(X_test.columns) if hasattr(X_test, "columns") else [
+        f"x{i}" for i in range(np.asarray(X_test).shape[1])
+    ]
+    table = pd.DataFrame({"variable": names, "importancia": result.importances_mean,
+                          "desvio": result.importances_std}).sort_values(
+                              "importancia", ascending=False)
+    visible = table.head(top_n).iloc[::-1]
+    _, ax = plt.subplots(figsize=(8, max(4, len(visible) * .28)))
+    ax.barh(visible["variable"], visible["importancia"], xerr=visible["desvio"])
+    ax.axvline(0, color="black", linewidth=.7)
+    ax.set(xlabel=f"Pérdida de score al permutar ({scoring})",
+           title="Importancia por permutación de variables originales")
+    ax.figure.tight_layout()
+    ax.importance_table = table
+    return ax
+
+
+def plot_learning_curves(model, X, y, *, scoring=None, cv=3,
+                         train_sizes=(.25, .5, .75, 1.), random_state=42,
+                         n_jobs=1):
+    """Recibe estimador sin ajustar/datos y devuelve gráfico train/validación.
+
+    Clona y reajusta el Pipeline en cada tamaño/fold. La tabla se adjunta como
+    ax.learning_table. Los errores negativos de sklearn se muestran positivos.
+    Estas curvas no vuelven a optimizar los hiperparámetros en cada tamaño.
+    """
+    import matplotlib.pyplot as plt
+    from sklearn.model_selection import learning_curve
+
+    classification = is_classifier(model)
+    if scoring is None:
+        scoring = "roc_auc" if classification else "neg_root_mean_squared_error"
+    splitter = (StratifiedKFold if classification else KFold)(
+        n_splits=cv, shuffle=True, random_state=random_state)
+    sizes, train, valid = learning_curve(
+        model, X, y, cv=splitter, scoring=scoring,
+        train_sizes=np.asarray(train_sizes), shuffle=True,
+        random_state=random_state, n_jobs=n_jobs, error_score="raise",
+    )
+    sign = -1 if scoring.startswith("neg_") else 1
+    train, valid = sign * train, sign * valid
+    table = pd.DataFrame({"n_train": sizes, "train_media": train.mean(axis=1),
+                          "train_desvio": train.std(axis=1, ddof=1),
+                          "valid_media": valid.mean(axis=1),
+                          "valid_desvio": valid.std(axis=1, ddof=1)})
+    _, ax = plt.subplots(figsize=(7, 4))
+    for prefix, label in [("train", "Entrenamiento"), ("valid", "Validación")]:
+        ax.errorbar(sizes, table[prefix + "_media"],
+                    yerr=table[prefix + "_desvio"], label=label, marker="o")
+    ax.set(xlabel="Filas de entrenamiento por fold", ylabel=scoring.removeprefix("neg_"),
+           title="Curvas de aprendizaje (media y desvío entre folds)")
+    ax.legend()
+    ax.figure.tight_layout()
+    ax.learning_table = table
+    return ax

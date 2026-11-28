@@ -1,0 +1,14 @@
+{
+  "parametros": {
+    "modelo__learning_rate_init": 0.001,
+    "modelo__hidden_layer_sizes": [
+      64,
+      32
+    ],
+    "modelo__alpha": 0.01
+  },
+  "score_seleccion_cv3": 0.9119529321339169,
+  "scoring": "roc_auc",
+  "segundos_busqueda_y_cv5": 25.86659997300012,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

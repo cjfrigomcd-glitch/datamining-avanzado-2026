@@ -1,0 +1,13 @@
+{
+  "parametros": {
+    "modelo__regressor__learning_rate_init": 0.0005,
+    "modelo__regressor__hidden_layer_sizes": [
+      32
+    ],
+    "modelo__regressor__alpha": 0.0001
+  },
+  "score_seleccion_cv3": -37338.09230214746,
+  "scoring": "neg_root_mean_squared_error",
+  "segundos_busqueda_y_cv5": 2.803230769000038,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

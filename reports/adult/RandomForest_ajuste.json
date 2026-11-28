@@ -1,0 +1,12 @@
+{
+  "parametros": {
+    "modelo__n_estimators": 150,
+    "modelo__min_samples_leaf": 3,
+    "modelo__max_features": 0.7,
+    "modelo__max_depth": 15
+  },
+  "score_seleccion_cv3": 0.9154316040812437,
+  "scoring": "roc_auc",
+  "segundos_busqueda_y_cv5": 105.46627156400018,
+  "cv5_limite": "Parámetros seleccionados en el mismo desarrollo; posible optimismo. Prueba separada para evaluación final."
+}

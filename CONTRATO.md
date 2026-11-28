@@ -1,20 +1,44 @@
-# Alcance inicial
+# Alcance del proyecto integrador
 
-Fecha: 23/11/2026. Objetivo de este paso: preparar una base compartida para el ejercicio 10, sin adelantar el entrenamiento.
+## Requisitos
 
-## Entradas
+Aplicar las etapas I-VII del ejercicio 10 a Adult Income y Ames House Prices:
+exploración, preprocesamiento, comparación de cuatro familias, búsqueda de
+hiperparámetros, validación, interpretación y reporte.
 
-- Consigna: Examen_Data_Mining_Avanzado_2026.pdf, fuente local F0048, SHA256 `8e18afb1896693ac7c179ad750d39c10fe5da4fc5692cd3c749419af8d7ce4f6`.
-- Adult: llamada prescrita `fetch_openml("adult", version=2, as_frame=True)`; aún no descargado.
-- Ames: llamada prescrita `fetch_openml("house_prices", as_frame=True)`; aún no descargado. Registrar versión e identificador devueltos.
-- Experiencia de Laboratorio: referencia técnica autorizada, no sustituto de la bibliografía ni de las funciones del examen.
+Fuente: Examen_Data_Mining_Avanzado_2026.pdf, páginas físicas 8-10.
+SHA256 de la copia consultada:
+8e18afb1896693ac7c179ad750d39c10fe5da4fc5692cd3c749419af8d7ce4f6.
+Funciones relacionadas: páginas 4, 5 y 7.
 
-## Decisiones pendientes
+## Decisiones del experimento
 
-Entorno Python y versiones; VM y costos; integrantes y responsables; particiones; métricas principales; rangos de hiperparámetros; interfaz compatible de las tres funciones. No atribuir al profesor decisiones todavía no prescritas.
+- Partición desarrollo/prueba 80/20, semilla 42; estratificación en Adult.
+- Preparación dentro de Pipeline y ColumnTransformer: mediana y escalado
+  numérico; moda y one-hot categórico.
+- Cuatro combinaciones por familia, búsqueda CV3. Selección por AUC en Adult
+  y por RMSE en Ames. CV5 posterior con evaluate_model.
+- Adult usa SVM lineal; Ames usa SVR RBF. RF, GB y MLP completan ambas tareas.
+- El objetivo se escala dentro del ajuste de SVR/MLP en Ames; las predicciones
+  vuelven a la escala original. Id no se usa como predictor.
+- Test no participa de ajuste ni selección. La EDA previa vio el conjunto
+  completo; CV5 posterior a búsqueda no equivale a validación anidada.
+- Los duplicados se conservan y se informa su presencia entre particiones.
 
-## Salidas y controles
+## Verificación y conservación
 
-Proyecto portable con estructura requerida, funciones documentadas, notebooks, resultados y reporte. Verificar descarga e integridad de datos, ausencia de fuga de información, métricas apropiadas para cada tarea y ejecución reproducible antes de declarar el trabajo terminado.
+Se comprobaron los ocho modelos, las particiones, las predicciones guardadas y
+sus métricas, y la ejecución del notebook lector. Las pruebas de integración
+incluyen categorías nuevas, imputación y cálculo directo de RMSE por fold.
 
-Estado actual: estructura solamente. Siguiente bloque académico: exploración de datos. No hay resultados ni evidencia de aprendizaje evaluado todavía.
+La implementación actual rechaza reutilizar corridas con datos, código o
+entorno diferentes. Los resultados iniciales se conservan; el README explica
+cómo crear otro experimento sin sobrescribirlos.
+
+## Integración del grupo
+
+evaluate_model conserva el aporte de Yuri Vielma. El aporte P1 se encuentra en
+EJ 1/01_redes.ipynb y tiene una interfaz distinta de la utilizada por el
+integrador; queda pendiente armonizarlas. explain_model está implementada para
+el proyecto, pendiente de contraste con el aporte P7 cuando esté disponible.
+Las conclusiones deben ser comprendidas y revisadas por todo el grupo.

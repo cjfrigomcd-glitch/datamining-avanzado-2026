@@ -1,0 +1,7 @@
+{
+  "seed": 42,
+  "desarrollo": 39073,
+  "prueba": 9769,
+  "filas_X_identicas_entre_particiones": 19,
+  "nota": "EDA descriptiva sobre todos los datos; test excluido de ajuste y selección. No se garantiza independencia por individuo en Adult."
+}
