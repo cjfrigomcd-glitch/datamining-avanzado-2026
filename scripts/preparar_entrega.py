@@ -92,7 +92,7 @@ def notebook():
        "Consultar `reports/reporte_punto10.pdf` para las tablas y la conclusión técnica. "
        "Los resultados son de una búsqueda acotada y una partición fija; no acreditan superioridad universal.\n\n"
        "**Antes de entregar:** el grupo revisa las interpretaciones y contrasta las funciones de integración "
-       "P1/P7 con los interfaces acordadas por el grupo. La reflexión profesional de p. 11 debe "
+       "P7 cuando llegue el aporte; P1 ya tiene modo compatible integrado. La reflexión profesional de p. 11 debe "
        "aportarla el grupo, no se inventa aquí.\n\n"
        "**Para repetir:** leer README. Si los datos, el código o el entorno cambian, usar otra carpeta "
        "de experimento. No borrar resultados existentes para forzar una corrida. "
@@ -224,7 +224,7 @@ def pdf():
       'La versión ejecutada está en reports/codigo_ejecutado; la versión actual agrega validación de huellas '
       'para impedir mezclar corridas. Si cambia el experimento se usa otra carpeta; no se borran resultados.')
     p('evaluate_model conserva el aporte de Yuri Vielma (6b77f91). explain_model y plot_learning_curves son '
-      'funciones del integrador. El aporte de P1 usa otra interfaz y queda pendiente armonizarla; P7 aún no fue recibido. '
+      'funciones del integrador. P1 fue integrado con modo compatible y P5 encapsulado; P7 aún no fue recibido. La corrida original se conserva. '
       'Cada integrante debe poder explicar las decisiones y las conclusiones. '
       'La reflexión profesional de p. 11 no se inventó. No se realizó envío al campus.', 'SmallNote')
     def footer(canvas, doc):

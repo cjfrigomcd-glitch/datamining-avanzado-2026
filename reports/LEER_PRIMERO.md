@@ -19,3 +19,6 @@ nuevo seguir README y usar otra carpeta.
 Las funciones nuevas P1/P7 deben contrastarse con los aportes definitivos del
 grupo. El reporte es un informe técnico, no una reflexión personal
 de los integrantes ni una entrega enviada al campus.
+
+Actualización 08/12/2026: P1 ya tiene modo compatible integrado; P5 también está
+encapsulado. P7 sigue pendiente. El detalle vigente está en revision_aportes.md.

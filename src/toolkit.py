@@ -153,8 +153,7 @@ def evaluate_model(model, X, y, k=5, task="clasificacion", random_state=42, n_jo
     return tabla
 
 
-# EJERCICIOS 1 y 7: funciones utilizadas por el proyecto integrador.
-# No se atribuyen a los responsables de las mini-prácticas aún pendientes.
+# EJERCICIO 7: implementación del integrador; aporte específico aún pendiente.
 def explain_model(model, X_test, y_test, *, scoring=None, n_repeats=5,
                   random_state=42, n_jobs=1, top_n=20):
     """Recibe un modelo ajustado y datos; devuelve un gráfico de permutación.
@@ -190,21 +189,31 @@ def explain_model(model, X_test, y_test, *, scoring=None, n_repeats=5,
     return ax
 
 
-def plot_learning_curves(model, X, y, *, scoring=None, cv=3,
-                         train_sizes=(.25, .5, .75, 1.), random_state=42,
-                         n_jobs=1):
+def plot_learning_curves(model, X, y, cv=3, *, scoring=None,
+                         train_sizes=None, random_state=42,
+                         n_jobs=1, formato="integrador"):
     """Recibe estimador sin ajustar/datos y devuelve gráfico train/validación.
 
     Clona y reajusta el Pipeline en cada tamaño/fold. La tabla se adjunta como
     ax.learning_table. Los errores negativos de sklearn se muestran positivos.
     Estas curvas no vuelven a optimizar los hiperparámetros en cada tamaño.
+    Integra el aporte EJ 1/01_redes.ipynb (commit a772e06, subido por Juan Pressacco).
+    formato='p1' conserva accuracy, cinco tamaños 0.3..1, desvío ddof=0
+    y devuelve Figure con fig.curvas (filas/train/valid), como la mini-práctica.
+    El formato por defecto conserva AUC, cuatro tamaños y ddof=1 del punto 10.
+    scoring y train_sizes explícitos prevalecen. No cambia resultados guardados.
     """
     import matplotlib.pyplot as plt
     from sklearn.model_selection import learning_curve
 
+    if formato not in {"integrador", "p1"}:
+        raise ValueError("formato debe ser 'integrador' o 'p1'")
     classification = is_classifier(model)
     if scoring is None:
-        scoring = "roc_auc" if classification else "neg_root_mean_squared_error"
+        scoring = ("accuracy" if formato == "p1" else "roc_auc") if classification else "neg_root_mean_squared_error"
+    if train_sizes is None:
+        train_sizes = np.linspace(.3, 1., 5) if formato == "p1" else (.25, .5, .75, 1.)
+    ddof = 0 if formato == "p1" else 1
     splitter = (StratifiedKFold if classification else KFold)(
         n_splits=cv, shuffle=True, random_state=random_state)
     sizes, train, valid = learning_curve(
@@ -215,9 +224,9 @@ def plot_learning_curves(model, X, y, *, scoring=None, cv=3,
     sign = -1 if scoring.startswith("neg_") else 1
     train, valid = sign * train, sign * valid
     table = pd.DataFrame({"n_train": sizes, "train_media": train.mean(axis=1),
-                          "train_desvio": train.std(axis=1, ddof=1),
+                          "train_desvio": train.std(axis=1, ddof=ddof),
                           "valid_media": valid.mean(axis=1),
-                          "valid_desvio": valid.std(axis=1, ddof=1)})
+                          "valid_desvio": valid.std(axis=1, ddof=ddof)})
     _, ax = plt.subplots(figsize=(7, 4))
     for prefix, label in [("train", "Entrenamiento"), ("valid", "Validación")]:
         ax.errorbar(sizes, table[prefix + "_media"],
@@ -227,4 +236,55 @@ def plot_learning_curves(model, X, y, *, scoring=None, cv=3,
     ax.legend()
     ax.figure.tight_layout()
     ax.learning_table = table
+    ax.figure.curvas = table[["n_train", "train_media", "valid_media"]].rename(
+        columns={"n_train": "filas", "train_media": "train", "valid_media": "valid"})
+    if formato == "p1":
+        return ax.figure
     return ax
+
+
+def explore_2d(X, labels=None, *, random_state=42, perplexity=None):
+    """Recibe matriz numérica finita y etiquetas opcionales; devuelve Figure.
+
+    Encapsula los pasos del aporte EJ 5/05_dimension.ipynb (subido por Juan Pressacco,
+    commit a772e06): StandardScaler, PCA, Kernel PCA RBF y t-SNE.
+    fig.projections contiene las tres matrices; fig.pca_variance la proporción
+    de varianza explicada por PC1/PC2; fig.perplexity el valor utilizado.
+    Es exploración sobre X completo, no una transformación para validar modelos.
+    Las etiquetas solo colorean; no intervienen en el ajuste. No imputa faltantes.
+    """
+    import matplotlib.pyplot as plt
+    from sklearn.decomposition import PCA, KernelPCA
+    from sklearn.manifold import TSNE
+    from sklearn.preprocessing import StandardScaler
+
+    values = np.asarray(X, dtype=float)
+    if values.ndim != 2 or min(values.shape) < 2 or len(values) < 3:
+        raise ValueError("X requiere al menos 3 filas y 2 columnas numéricas")
+    if not np.isfinite(values).all():
+        raise ValueError("X no puede contener faltantes ni valores infinitos")
+    if labels is not None and len(labels) != len(values):
+        raise ValueError("labels debe tener una etiqueta por fila")
+    if perplexity is None:
+        perplexity = min(30., max(1., (len(values) - 1) / 3))
+    if not 0 < perplexity < len(values):
+        raise ValueError("perplexity debe ser positiva y menor que el número de filas")
+    scaled = StandardScaler().fit_transform(values)
+    pca = PCA(n_components=2, random_state=random_state)
+    projections = {
+        "PCA": pca.fit_transform(scaled),
+        "Kernel PCA (RBF)": KernelPCA(n_components=2, kernel="rbf", random_state=random_state).fit_transform(scaled),
+        "t-SNE": TSNE(n_components=2, perplexity=perplexity, init="pca",
+                      learning_rate="auto", random_state=random_state).fit_transform(scaled),
+    }
+    fig, axes = plt.subplots(1, 3, figsize=(12.5, 4.2))
+    codes = None if labels is None else pd.factorize(np.asarray(labels))[0]
+    for ax, (name, xy) in zip(axes, projections.items()):
+        color = {} if codes is None else {"c": codes, "cmap": "tab10"}
+        ax.scatter(xy[:, 0], xy[:, 1], s=8, alpha=.85, **color)
+        ax.set(title=name, xticks=[], yticks=[])
+    fig.tight_layout()
+    fig.projections = projections
+    fig.pca_variance = pca.explained_variance_ratio_
+    fig.perplexity = perplexity
+    return fig

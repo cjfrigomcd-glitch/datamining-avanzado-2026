@@ -1,0 +1,17 @@
+{
+  "fecha": "2026-12-08",
+  "base_recibida": "a772e06",
+  "pruebas": [
+    "src.verificar_aportes: aprobada",
+    "src.verificar: aprobada",
+    "notebooks03-05: ejecutados localmente",
+    "notebook02: ejecutado sin entrenar"
+  ],
+  "archivos_historicos_verificados": 74,
+  "originales_aportes_sin_cambios": true,
+  "advertencias": [
+    "MLP: varios ajustes alcanzaron max_iter=300 sin converger; avisos conservados"
+  ],
+  "vm": "No se inició ni se utilizó",
+  "revision": "Revisión principal y segunda revisión estática; no acredita comprensión de integrantes"
+}

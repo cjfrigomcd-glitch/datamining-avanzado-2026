@@ -10,7 +10,7 @@ from src.toolkit import evaluate_model
 |---|---|---|---|
 | `evaluate_model` | 4 | Yuri Vielma | ✅ Lista |
 | `explain_model` | 7 | Integración del proyecto | Implementada; pendiente contraste con aporte P7 |
-| `plot_learning_curves` | 1 | Integración del proyecto | Implementada; aporte P1 en `EJ 1/01_redes.ipynb` usa otra interfaz |
+| `plot_learning_curves` | 1 | Integración del proyecto | Integrada; `formato="p1"` conserva la interfaz del aporte y el modo predeterminado conserva P10 |
 
 **Reglas del grupo**
 - Cada función tiene un docstring que dice qué recibe y qué devuelve. Se ve con `help(nombre_de_la_funcion)`.
@@ -70,3 +70,6 @@ tabla = evaluate_model(modelo, X, y)
 ```
 
 Documentación completa: `help(evaluate_model)`. 
+
+`explore_2d(X, labels=None)` encapsula el aporte de P5; devuelve figura con
+`projections`, `pca_variance` y `perplexity`. Ver `reports/revision_aportes.md`.

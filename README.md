@@ -128,7 +128,8 @@ Los resultados proceden de ejecuciones registradas en `reports/`.
 
 `evaluate_model` es el aporte de Yuri Vielma en commit 6b77f91, conservado.
 `explain_model` y `plot_learning_curves` son implementaciones de integración
-del integrador. El aporte de P1 tiene otra interfaz y requiere armonización; P7 sigue pendiente.
+del integrador. P1 quedó integrado con un modo compatible; P7 sigue pendiente de recibir.
+La revisión de aportes y los pedidos al grupo están en `reports/revision_aportes.md`.
 El grupo debe revisar las interpretaciones y poder explicar las decisiones y resultados. No se inventa la
 reflexión profesional de la p. 11 ni se envía nada al campus.
 
@@ -137,3 +138,29 @@ La comprobación corresponde al entorno de la VM; una instalación desde cero en
 otro sistema debe validarse allí. No se incluyen credenciales ni material docente.
 
 El generador scripts/preparar_entrega.py reconstruye este informe revisado, no un reporte genérico: exige que los CSV/JSON coincidan con MANIFEST.json. Si cambian los resultados, hay que revisar la interpretación antes de regenerarlo. Requiere reportlab para el PDF; no es necesario para entrenar ni para leer el notebook.
+
+## Aportes integrados el 08/12/2026
+
+Los originales de EJ 1, EJ 3 y EJ 5 se conservan. Para revisar las copias integradas:
+
+- `notebooks/03_redes_integrado.ipynb`: curvas con toolkit, red alta sin penalización L2 y lectura sin etiquetas forzadas.
+- `notebooks/04_svm_revisado.ipynb`: 21 fronteras y conteos de soportes, sin confundirlos con generalización.
+- `notebooks/05_dimension_integrado.ipynb`: `explore_2d` común, PCA/Kernel PCA/t-SNE.
+
+Estos tres notebooks sí ejecutan mini-prácticas al correr sus celdas. Sus salidas se
+conservan para leer sin repetir. No cambian los resultados de Adult/Ames.
+La comprobación local usa Python 3.12 y las versiones de `reports/aportes/entorno_local.json`;
+`requirements.txt` sigue describiendo la corrida histórica de la VM.
+Para replicar solo estas mini-prácticas, crear un entorno separado con Python 3.12
+e instalar `python -m pip install -r requirements-aportes.txt`.
+
+```bash
+python -m src.verificar_aportes
+# Solo si se desea recalcular las mini-prácticas (no Adult/Ames):
+python scripts/ejecutar_aportes.py --ejercicios 1 3 5
+```
+
+El toolkit conserva el comportamiento P10 por defecto. Para P1:
+`fig = plot_learning_curves(model, X, y, formato="p1")`; la tabla queda en `fig.curvas`.
+Para P5: `fig = explore_2d(X, labels=y)`; consultar `fig.pca_variance` y `fig.projections`.
+La proyección 2D en Adult/Ames es opcional y no se agregó a la corrida histórica.

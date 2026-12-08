@@ -37,8 +37,12 @@ cómo crear otro experimento sin sobrescribirlos.
 
 ## Integración del grupo
 
-evaluate_model conserva el aporte de Yuri Vielma. El aporte P1 se encuentra en
-EJ 1/01_redes.ipynb y tiene una interfaz distinta de la utilizada por el
-integrador; queda pendiente armonizarlas. explain_model está implementada para
+evaluate_model conserva el aporte de Yuri Vielma. El aporte P1 se conserva en
+EJ 1/01_redes.ipynb y fue integrado mediante formato="p1", comprobando
+compatibilidad numérica con su interfaz y con la histórica del integrador. explain_model está implementada para
 el proyecto, pendiente de contraste con el aporte P7 cuando esté disponible.
 Las conclusiones deben ser comprendidas y revisadas por todo el grupo.
+
+Revisión 08/12/2026: aportes recibidos en a772e06. Se incorpora explore_2d (P5),
+se crean copias revisadas de P1/P3/P5 y se preservan originales/resultados P10.
+Hallazgos, fuentes y pendientes en reports/revision_aportes.md.

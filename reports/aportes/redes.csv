@@ -1,0 +1,4 @@
+arquitectura,capas,alpha,train,valid,brecha,lectura
+baja,"(5,)",0.0001,0.949638286032276,0.90929326655537,0.04034501947690594,"comparar nivel, brecha y evolución de la curva"
+media,"(32,)",0.0001,1.0,0.9693934335002782,0.03060656649972182,"comparar nivel, brecha y evolución de la curva"
+alta,"(128, 64)",0.0,1.0,0.9727323316638842,0.027267668336115825,"comparar nivel, brecha y evolución de la curva"
