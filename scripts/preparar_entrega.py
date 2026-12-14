@@ -12,6 +12,10 @@ REPORTS = ROOT / "reports"
 def verificar_insumos():
     """Este informe contiene interpretaciones revisadas de una corrida concreta."""
     manifest = jread(ROOT / 'MANIFEST.json')
+    for key in ('reports/muestras_punto10.json', 'reports/codigo_ejecutado/punto10.py',
+                'reports/codigo_ejecutado/toolkit.py'):
+        if hashlib.sha256((ROOT / key).read_bytes()).hexdigest() != manifest.get(key):
+            raise RuntimeError(f'Cambió {key}. Revisar los insumos antes de regenerar.')
     for dataset in ['adult', 'ames']:
         for path in (REPORTS / dataset).iterdir():
             if path.suffix in {'.csv', '.json'}:
@@ -30,78 +34,303 @@ def jread(path):
 
 
 def notebook():
+    """Regenera y ejecuta el análisis local sin ajustar modelos ni modificar el PDF."""
+    import sys
+    import tempfile
+    from textwrap import dedent
+
+    import nbformat as nb
+    from jupyter_client import KernelManager
+    from jupyter_client.kernelspec import KernelSpecManager
+    from nbclient import NotebookClient
+
     verificar_insumos()
-    cells = []
+    doc = nb.v4.new_notebook()
+    doc.metadata.kernelspec = dict(display_name="Python 3", language="python", name="python3")
+
     def md(text):
-        cells.append({"cell_type": "markdown", "metadata": {}, "source": text})
+        """Agrega texto de análisis al documento."""
+        doc.cells.append(nb.v4.new_markdown_cell(dedent(text).strip()))
+
     def code(text):
-        cells.append({"cell_type": "code", "metadata": {}, "source": text,
-                      "execution_count": None, "outputs": []})
-    md("# Punto 10 - recorrido de los datos a los resultados\n\n"
-       "**Este notebook es un lector: Ejecutar todo no entrena ni consume horas de modelos.** "
-       "Los resultados provienen de la corrida guardada del 28/11/2026. "
-       "El programa que los calculó está en `reports/codigo_ejecutado/`; la versión actual "
-       "de `src/punto10.py` incorpora controles adicionales de reanudación.\n\n"
-       "Recorrido: **I explorar → II preparar → III comparar → IV optimizar → V validar → VI interpretar → VII comunicar.** "
-       "Fuente de requisitos: examen local F0048 pp. 8-10. Implementación del proyecto integrador.")
-    code("from pathlib import Path\nimport json\nimport pandas as pd\nfrom IPython.display import display, Image, Markdown\n"
-         "root = Path.cwd()\nif not (root / 'reports').is_dir():\n    root = root.parent\n"
-         "assert (root / 'reports').is_dir(), 'Abrir desde la carpeta del proyecto o notebooks'\n"
-         "reports = root / 'reports'\ndef leer(dataset, archivo):\n    return pd.read_csv(reports / dataset / archivo)\n"
-         "def mostrar_json(ruta):\n    display(json.loads(ruta.read_text(encoding='utf-8')))\n"
-         "mostrar_json(reports / 'entorno.json')")
-    md("## I. Explorar\n\nAdult: 48.842 filas, 14 predictores; objetivo 1 = ingreso >50K. "
-       "Ames: 1.460 filas, 79 predictores después de excluir `Id`. Los originales se conservan. "
-       "Las relaciones describen asociaciones, no causalidad. Los ceros no se convierten en faltantes.")
-    code("for dataset in ['adult', 'ames']:\n    display(Markdown('### ' + dataset.title()))\n"
-         "    display(leer(dataset, 'perfil.csv'))\n    display(Image(filename=str(reports/dataset/'objetivo.png')))\n"
-         "display(leer('adult', 'ceros.csv'))\ndisplay(leer('adult', 'ocupacion.csv'))\n"
-         "display(Image(filename=str(reports/'ames'/'relaciones_ames.png')))")
-    md("## II. Preparar sin aprender de prueba\n\n"
-       "Separamos 80% para desarrollo y 20% para prueba, con semilla 42 y estratificación en Adult. "
-       "Dentro de cada fold: números → mediana → estandarización; categorías → moda → one-hot. "
-       "`ColumnTransformer` une las columnas y `Pipeline` agrega el modelo. "
-       "SVR/MLP de Ames escalan el objetivo dentro de cada ajuste y devuelven precios en la escala original. "
-       "No eliminamos automáticamente valores extremos. La exploración previa vio todos los datos.")
-    code("for dataset in ['adult', 'ames']:\n    mostrar_json(reports/dataset/'particion.json')")
-    md("## III. Comparar familias\n\nSVM, Random Forest, Gradient Boosting y MLP. "
-       "La SVM de Adult es lineal para acotar cómputo; Ames usa SVR con kernel RBF. "
-       "La comparación no agota las variantes de cada familia. Los valores siguientes son el espacio "
-       "disponible; se probaron cuatro combinaciones por familia.")
-    code("for dataset in ['adult', 'ames']:\n    mostrar_json(reports/dataset/'espacios_busqueda.json')")
-    md("## IV. Optimizar\n\n`RandomizedSearchCV`: cuatro combinaciones, tres folds, semilla 42. "
-       "Adult selecciona por mayor AUC; Ames por menor RMSE. sklearn guarda el RMSE de búsqueda "
-       "con signo negativo para poder maximizar el score. Test no participa en esta elección.")
-    code("for dataset in ['adult', 'ames']:\n    mostrar_json(reports/dataset/'seleccion.json')\n"
-         "    mostrar_json(reports/dataset/'GradientBoosting_ajuste.json')")
-    md("## V. Validar\n\nLa función `evaluate_model` de Yuri devuelve media y desvío de cinco folds. "
-       "Esta CV se hace después de elegir parámetros sobre el mismo desarrollo: puede ser optimista "
-       "y no es validación anidada. Las columnas `test_` evalúan la partición separada. "
-       "Un desvío entre folds no equivale a un intervalo de confianza.")
-    code("for dataset in ['adult', 'ames']:\n    display(Markdown('### ' + dataset.title()))\n"
-         "    display(leer(dataset, 'comparacion.csv'))\n    mostrar_json(reports/dataset/'baseline.json')")
-    md("## VI. Interpretar\n\nLa permutación mide cuánto empeora el score al desordenar una columna "
-       "original. No mide causalidad; variables relacionadas pueden compartir importancia. "
-       "Las curvas vuelven a ajustar el pipeline con distintos tamaños, manteniendo parámetros. "
-       "En Adult la distancia entre entrenamiento y validación se reduce. En Ames queda una "
-       "distancia amplia: el ajuste de entrenamiento es mejor que la generalización.")
-    code("for dataset in ['adult', 'ames']:\n    display(Markdown('### ' + dataset.title()))\n"
-         "    display(Image(filename=str(reports/dataset/'importancia.png')))\n"
-         "    display(Image(filename=str(reports/dataset/'curvas.png')))")
-    md("## VII. Comunicar y continuar\n\nGradient Boosting fue elegido en ambos problemas por CV3. "
-       "Consultar `reports/reporte_punto10.pdf` para las tablas y la conclusión técnica. "
-       "Los resultados son de una búsqueda acotada y una partición fija; no acreditan superioridad universal.\n\n"
-       "**Antes de entregar:** el grupo revisa las interpretaciones y contrasta las funciones de integración "
-       "P7 cuando llegue el aporte; P1 ya tiene modo compatible integrado. La reflexión profesional de p. 11 debe "
-       "aportarla el grupo, no se inventa aquí.\n\n"
-       "**Para repetir:** leer README. Si los datos, el código o el entorno cambian, usar otra carpeta "
-       "de experimento. No borrar resultados existentes para forzar una corrida. "
-       "No superar dos horas de VM encendida sin autorización explícita; el notebook lector no entrena.")
-    obj = {"cells": cells, "metadata": {"kernelspec": {"display_name": "Python 3", "language": "python", "name": "python3"},
-                                         "language_info": {"name": "python"}}, "nbformat": 4, "nbformat_minor": 5}
-    for i, cell in enumerate(cells):
-        cell["id"] = f"punto10-{i:02d}"
-    (ROOT/'notebooks/02_punto10_resultados.ipynb').write_text(json.dumps(obj, ensure_ascii=False, indent=1), encoding="utf-8")
+        """Agrega código de lectura y verificación al documento."""
+        doc.cells.append(nb.v4.new_code_cell(dedent(text).strip()))
+
+    def extracto(inicio, fin, archivo="punto10.py"):
+        """Inserta líneas de la versión ejecutada, con su localizador."""
+        path = REPORTS / "codigo_ejecutado" / archivo
+        lines = path.read_text(encoding="utf-8").splitlines()
+        source = dedent("\n".join(lines[inicio-1:fin]))
+        md(f"[{archivo} · líneas {inicio}–{fin}](../reports/codigo_ejecutado/{archivo}#L{inicio}-L{fin})"
+           f"\n\n```python\n{source}\n```")
+
+    md("""
+    # Ejercicio 10 · Ingresos y precios de viviendas
+
+    **¿Qué cambia al pasar de clasificar personas a estimar precios?** Conservamos el mismo tratamiento de las columnas y comparamos cuatro familias de modelos. En Adult interesa distinguir quién supera los USD 50.000 anuales. En Ames interesa cuánto se aleja el precio estimado del de venta.
+
+    La corrida del **28/11/2026** seleccionó **Gradient Boosting** en ambas tareas. En prueba obtuvo un AUC de **0,9257** en Adult y una raíz del error cuadrático medio (RMSE) de **26.661** en Ames.
+
+    **Cómo leer el análisis.** Los bloques con enlace muestran el [código que produjo los resultados](../reports/codigo_ejecutado/). Las celdas ejecutables importan el toolkit actual, leen los archivos guardados y comprueban las cifras sin descargar datos ni entrenar modelos. La consigna es *Examen Data Mining Avanzado 2026*, pp. 1–3 y 8–10.
+    """)
+    code("""
+    from pathlib import Path
+    import json
+    import sys
+    import numpy as np
+    import pandas as pd
+    from IPython.display import Image, Markdown, display
+
+    raiz = Path.cwd()
+    if raiz.name == "notebooks":
+        raiz = raiz.parent
+    informes = raiz / "reports"
+    assert (informes / "entorno.json").exists(), "Abrir desde la raíz del proyecto o notebooks/"
+    sys.path.insert(0, str(raiz))
+    from src.toolkit import evaluate_model, explain_model, plot_learning_curves
+
+    def datos(ruta):
+        '''Lee un archivo JSON relativo a reports y devuelve su contenido.'''
+        return json.loads((informes / ruta).read_text(encoding="utf-8"))
+
+    def tabla(base, nombre, **opciones):
+        '''Devuelve una tabla guardada para la base indicada.'''
+        return pd.read_csv(informes / base / (nombre + ".csv"), **opciones)
+
+    def grafico(base, nombre, ancho=530):
+        '''Inserta en el notebook el PNG original a la escala indicada.'''
+        display(Image(filename=str(informes / base / (nombre + ".png")), width=ancho))
+
+    bases = ("adult", "ames")
+    entorno = datos("entorno.json")
+    print("Corrida original · Python", entorno["python"], "· semilla", entorno["seed"])
+    print(entorno["packages"])
+    """)
+    md("""
+    ## I. Qué información tenemos
+
+    **Adult Income** (UCI, OpenML 1590, v2) contiene 48.842 registros con 14 predictores. La clase positiva corresponde a `>50K`. **Ames House Prices** (OpenML 42165, v1) contiene 1.460 ventas. Excluimos el identificador `Id` y quedaron 79 predictores. En cada ejemplo la última columna es la respuesta y se mantiene separada al ajustar.
+    """)
+    extracto(100, 104)
+    extracto(111, 120)
+    code("""
+    import hashlib
+    manifiesto = json.loads((raiz / "MANIFEST.json").read_text(encoding="utf-8"))
+    for archivo in ("muestras_punto10.json", "codigo_ejecutado/punto10.py", "codigo_ejecutado/toolkit.py"):
+        huella = hashlib.sha256((informes / archivo).read_bytes()).hexdigest()
+        assert huella == manifiesto["reports/" + archivo], archivo
+    muestras = datos("muestras_punto10.json")
+    for base in bases:
+        meta = datos(f"{base}/datos.json")
+        assert muestras[base]["raw_sha256"] == meta["raw_sha256"]
+        muestra = pd.DataFrame(muestras[base]["filas"])
+        display(Markdown(f"**{base.title()}** · Primeras cinco filas del CSV original, columnas seleccionadas"))
+        display(muestra.fillna("Sin dato"))
+    """)
+    md("### Tipos y faltantes por variable\n\nEl perfil completo se calculó antes de imputar. Para facilitar la lectura, las columnas con mayor porcentaje de faltantes aparecen primero.")
+    extracto(133, 136)
+    code("""
+    for base in bases:
+        perfil = tabla(base, "perfil", index_col="variable")
+        meta = datos(f"{base}/datos.json")
+        assert len(perfil) == meta["predictors"]
+        assert {"class", "ingreso_alto", "SalePrice", "Id"}.isdisjoint(perfil.index)
+        np.testing.assert_allclose(perfil.faltantes_pct, 100 * perfil.faltantes / meta["rows"])
+        print(base.title(), "· columnas por tipo", perfil.tipo.value_counts().to_dict())
+        with pd.option_context("display.max_rows", None):
+            display(perfil.sort_values("faltantes_pct", ascending=False).round(2))
+    """)
+    md("### Adult · ¿Alcanza con acertar la clase más frecuente?")
+    code("""
+    display(tabla("adult", "clases", index_col=0).round(2))
+    grafico("adult", "objetivo", 410)
+    display(tabla("adult", "relaciones_numericas", header=[0, 1], index_col=0).round(2))
+    """)
+    md("""
+    Solo el **23,93 %** supera el umbral. Predecir siempre la clase mayoritaria daría alrededor del 76 % de aciertos sin detectar ningún ingreso alto. Por eso usamos el área bajo la curva ROC (AUC) para medir qué tan bien se ordenan las dos clases y también informamos F1 para evaluar las decisiones sobre la clase positiva.
+
+    El grupo de ingresos altos trabaja en promedio 45,45 horas semanales frente a 38,84. Sin embargo, la mediana es 40 en ambos grupos. La diferencia de promedios por sí sola ofrece poca orientación para clasificar a una persona que trabaja 40 horas.
+
+    ### Ames · ¿Cómo se distribuyen los precios?
+    """)
+    code("""
+    display(tabla("ames", "objetivo_resumen", index_col=0).round(2).T)
+    grafico("ames", "objetivo", 410)
+    display(tabla("ames", "correlaciones_objetivo", index_col=0).head(5).round(3))
+    grafico("ames", "relaciones_ames", 860)
+    """)
+    md("""
+    La media de 180.921 supera la mediana de 163.000. La cola de precios altos llega a 755.000. Elegimos RMSE porque da peso a los errores grandes y lo acompañamos del error absoluto medio (MAE) para ver cuánto se desvía una estimación en promedio. La calidad general (`OverallQual`) y la superficie habitable (`GrLivArea`) muestran las mayores correlaciones positivas con el precio, 0,791 y 0,709.
+
+    ## II. Cómo preparamos las columnas
+
+    Reservamos el 20 % para prueba y mantuvimos la proporción de clases en Adult. La exploración descriptiva abarcó toda la base. El ajuste y la selección solo usaron desarrollo.
+    """)
+    extracto(181, 182)
+    code("""
+    cortes = pd.DataFrame({b: datos(f"{b}/particion.json") for b in bases}).drop(index="nota")
+    for b in bases:
+        assert cortes.loc["desarrollo", b] + cortes.loc["prueba", b] == datos(f"{b}/datos.json")["rows"]
+    display(cortes)
+    """)
+    md("""
+    Adult conserva 52 repeticiones exactas de filas completas. Hay 19 perfiles distintos con predictores idénticos a ambos lados de la partición. Sin identificador personal, no podemos asegurar independencia por persona.
+
+    En cada partición de validación, el pipeline estima medianas y escalas numéricas, modas y categorías usando solo el bloque que entrena. Convierte las categorías en indicadores binarios y tolera categorías nuevas. En Ames, `PoolQC` tiene 99,52 % de faltantes. Si el vacío indica ausencia de piscina, sustituirlo por la moda borra esa distinción. También conservamos el tipo numérico de códigos como `MSSubClass`.
+    """)
+    extracto(48, 57)
+    extracto(208, 208)
+    md("""
+    ## III. Qué alternativas comparamos
+
+    Con el mismo preprocesamiento probamos SVM, bosque aleatorio, Gradient Boosting y una red multicapa (MLP). Para limitar el costo en Adult usamos una SVM lineal. En Ames usamos regresión de soporte vectorial (SVR) con núcleo radial. SVR y MLP de Ames estandarizan el precio dentro de cada ajuste y devuelven predicciones en la escala original.
+
+    Cada fila detalla los valores admisibles de un hiperparámetro. En la red, `[64, 32]` representa dos capas ocultas. Los valores fijos de cada estimador figuran en `espacios_busqueda.json` de cada base.
+    """)
+    code("""
+    espacios = {b: datos(f"{b}/espacios_busqueda.json") for b in bases}
+    for b in bases:
+        opciones = [(modelo, clave.split("__")[-1], str(valores))
+                    for modelo, especificacion in espacios[b].items()
+                    for clave, valores in especificacion["parametros"].items()]
+        display(Markdown("**" + b.title() + "**"))
+        display(pd.DataFrame(opciones, columns=["Familia", "Parámetro", "Valores"]).set_index("Familia"))
+    """)
+    md("""
+    ## IV. Cómo elegimos los hiperparámetros
+
+    `RandomizedSearchCV` tomó cuatro combinaciones por familia y evaluó cada una en tres particiones de desarrollo (CV3), con semilla 42. Seleccionamos el mayor AUC en Adult y el menor RMSE en Ames. El programa maximiza el RMSE con signo negativo. Para leerlo en unidades de precio invertimos el signo al mostrarlo.
+    """)
+    extracto(190, 193)
+    extracto(209, 213)
+    code("""
+    resultados = {b: tabla(b, "comparacion", index_col="modelo") for b in bases}
+    elegidos = {}
+    for b in bases:
+        puntajes = resultados[b]["score_seleccion_cv3"]
+        elegidos[b] = puntajes.idxmax()
+        assert elegidos[b] == datos(f"{b}/seleccion.json")["modelo"]
+        filas = []
+        for modelo, valor in puntajes.items():
+            pruebas = tabla(b, modelo + "_busqueda")
+            assert len(pruebas) == 4
+            np.testing.assert_allclose(pruebas.mean_test_score.max(), valor)
+            ajuste = datos(f"{b}/{modelo}_ajuste.json")["parametros"]
+            detalle = ", ".join(f"{k.split('__')[-1]}={v}" for k, v in ajuste.items())
+            filas.append([modelo, valor if b == "adult" else -valor, detalle])
+        metrica = "AUC" if b == "adult" else "RMSE"
+        display(Markdown(f"**{b.title()} · CV3**"))
+        with pd.option_context("display.max_colwidth", None):
+            display(pd.DataFrame(filas, columns=["Familia", metrica, "Mejor configuración"])
+                    .set_index("Familia").round(4))
+    """)
+    md("""
+    **Gradient Boosting** ganó en las dos búsquedas. En Adult alcanzó 0,9231 de AUC frente a 0,9154 del bosque. En Ames alcanzó 29.048 de RMSE frente a 31.045 de SVR. Coincidieron los parámetros elegidos en ambas tareas, con 200 árboles de profundidad máxima 3, tasa de aprendizaje 0,1 y submuestras del 80 %. La búsqueda cubrió una parte del espacio posible.
+
+    ## V. Cuánto varían los resultados
+
+    Para cada familia, `evaluate_model` (ejercicio 4, Yuri Vielma) evalúa la configuración elegida en cinco particiones (CV5). Cada fila pasa una vez por validación. Informamos media y desvío estándar muestral entre particiones. Como reutilizamos desarrollo después de optimizar, esta evaluación puede ser optimista. El desvío describe variabilidad entre cortes y no equivale a un intervalo de confianza.
+    """)
+    extracto(216, 217)
+    extracto(130, 145, "toolkit.py")
+    code("""
+    metricas = {"adult": ["roc_auc", "accuracy", "f1"], "ames": ["rmse", "mae", "r2"]}
+    for b in bases:
+        resumen = pd.DataFrame(index=resultados[b].index)
+        for m in metricas[b]:
+            dec = 0 if m in ("rmse", "mae") else 4
+            medias = resultados[b][f"cv5_{m}_media"]
+            desvios = resultados[b][f"cv5_{m}_desvio"]
+            resumen[m] = [f"{v:.{dec}f} ± {s:.{dec}f}" for v, s in zip(medias, desvios)]
+        display(Markdown(f"**{b.title()} · CV5** (media ± desvío)"))
+        display(resumen)
+    """)
+    md("""
+    En Adult el AUC medio del modelo elegido fue 0,9242 con un desvío de 0,0035. En Ames el RMSE medio fue 27.070 con un desvío de 7.225. La composición de cada partición influye mucho en el error observado en Ames, por lo que conviene evitar pronósticos demasiado precisos sobre el error futuro.
+
+    ## VI. Qué variables utiliza el modelo y cómo aprende
+
+    La corrida empleó las implementaciones del integrador de `explain_model` y `plot_learning_curves`. La primera desordena una columna original de prueba cinco veces y mide cuánto empeora el resultado. La segunda reajusta el pipeline en desarrollo con cuatro tamaños y tres particiones, manteniendo los hiperparámetros elegidos.
+    """)
+    extracto(246, 246)
+    extracto(172, 175, "toolkit.py")
+    extracto(249, 249)
+    extracto(208, 216, "toolkit.py")
+    for base, titulo, lectura in [
+        ("adult", "Adult · pérdida de AUC", """
+        Al permutar el estado civil, el AUC baja en promedio 0,0875. Le siguen las ganancias de capital y el nivel educativo numérico. Con más ejemplos, el AUC de validación sube de 0,9172 a 0,9238 y el de entrenamiento baja de 0,9500 a 0,9335. La brecha se achica.
+        """),
+        ("ames", "Ames · aumento del RMSE", """
+        Al desordenar la calidad general el RMSE aumenta en unas 21.780 unidades de precio. Al desordenar la superficie habitable aumenta en 14.374. En el último punto de la curva el RMSE de entrenamiento es 8.064 frente a 29.092 de validación. Esa distancia sugiere sobreajuste incluso con la mayor muestra disponible por partición.
+        """),
+    ]:
+        md("### " + titulo)
+        code(f"""
+        display(tabla("{base}", "importancia").head(5).round(4))
+        grafico("{base}", "importancia", 540)
+        grafico("{base}", "curvas", 540)
+        """)
+        md(lectura)
+    md("""
+    Las importancias describen cómo depende el modelo de cada variable. Dos predictores asociados pueden compartir información. Estas cifras no permiten atribuir efectos causales ni justifican usar atributos personales para tomar decisiones sobre individuos.
+
+    ## VII. Comparación final sobre prueba
+
+    Fijamos la elección por CV3 antes de comparar todas las familias en prueba. Las referencias usan la clase mayoritaria en Adult y el precio medio de desarrollo en Ames. Verificamos las métricas que se pueden reconstruir con las predicciones guardadas. Para AUC se necesitan puntuaciones continuas, por lo que se lee el valor registrado en la corrida.
+    """)
+    extracto(231, 236)
+    extracto(163, 168)
+    code("""
+    from sklearn.metrics import accuracy_score, f1_score, mean_absolute_error, r2_score, root_mean_squared_error
+
+    controles = {"adult": {"accuracy": accuracy_score, "f1": f1_score},
+                 "ames": {"rmse": root_mean_squared_error, "mae": mean_absolute_error, "r2": r2_score}}
+    for b in bases:
+        prueba = resultados[b][["test_" + m for m in metricas[b]]].copy()
+        prueba.columns = metricas[b]
+        for modelo in prueba.index:
+            pred = tabla(b, modelo + "_predicciones")
+            assert len(pred) == pred.fila_original.nunique() == cortes.loc["prueba", b]
+            for m, funcion in controles[b].items():
+                np.testing.assert_allclose(funcion(pred.observado, pred.predicho), prueba.loc[modelo, m])
+        prueba.loc["Referencia"] = datos(f"{b}/baseline.json")
+        display(Markdown(f"**{b.title()} · {len(pred)} observaciones de prueba**"))
+        display(prueba.round({"rmse": 2, "mae": 2, "r2": 4, "roc_auc": 4, "accuracy": 4, "f1": 4}))
+        grafico(b, "confusion" if b == "adult" else "predicciones", 425)
+    """)
+    md("""
+    **Adult.** Gradient Boosting acierta el 87,21 % frente al 76,07 % de la referencia. El F1, que combina precisión y sensibilidad para ingresos altos, pasa de 0 a 0,7003. El AUC de 0,9257 indica buena capacidad para ordenar casos. Para decidir a quién clasificar como positivo habría que conocer los costos de ambos tipos de error.
+
+    **Ames.** Gradient Boosting reduce el RMSE de 87.619 a 26.661. El MAE de 15.667 expresa el desvío absoluto promedio en unidades de precio. El RMSE más alto refleja la influencia de errores grandes. El R² de 0,9073 compara el error cuadrático con el de usar la media de la propia prueba. Antes de usar el modelo en otra ciudad o período habría que validarlo allí y confirmar qué atributos están disponibles al momento de estimar.
+
+    **Decisión.** Conservamos Gradient Boosting para ambas tareas por su desempeño en desarrollo. La prueba respalda esa elección en esta partición. La búsqueda limitada y la variabilidad observada en Ames impiden afirmar que siempre será la mejor familia.
+
+    ### Fuentes y reproducción
+
+    - *Examen Data Mining Avanzado 2026*, pp. 1–3 y 8–10. Datos y huellas de [Adult](../reports/adult/datos.json) y [Ames](../reports/ames/datos.json). [Muestras de los CSV originales](../reports/muestras_punto10.json).
+    - [Programa de la corrida](../reports/codigo_ejecutado/punto10.py), [funciones utilizadas](../reports/codigo_ejecutado/toolkit.py), [entorno](../reports/entorno.json) y resultados de [Adult](../reports/adult/) y [Ames](../reports/ames/). El [toolkit actual](../src/toolkit.py) incorpora cambios posteriores. Los extractos identifican la versión histórica.
+    - Para comprobar el análisis local, instalar las dependencias de [requirements.txt](../requirements.txt) en un entorno compatible y ejecutar todas las celdas desde la raíz del repositorio o `notebooks/`.
+    - Para un experimento nuevo, desde la raíz ejecutar `python -m src.punto10 --root corrida_nueva --jobs 3` en una carpeta de salida nueva. Este comando sí descarga y entrena. Comparar los identificadores de OpenML y las versiones con la corrida original. El [README](../README.md) detalla el procedimiento.
+    """)
+
+    for i, cell in enumerate(doc.cells):
+        cell.id = f"punto10-{i:02d}"
+    with tempfile.TemporaryDirectory(prefix="dm-p10-") as folder:
+        spec = Path(folder) / "dm-p10"
+        spec.mkdir()
+        (spec / "kernel.json").write_text(json.dumps({
+            "argv": [sys.executable, "-m", "ipykernel_launcher", "-f", "{connection_file}"],
+            "display_name": "Python 3", "language": "python"}), encoding="utf-8")
+        manager = KernelManager(kernel_name="dm-p10",
+                                kernel_spec_manager=KernelSpecManager(kernel_dirs=[folder]))
+        try:
+            NotebookClient(doc, km=manager, timeout=120, record_timing=False,
+                           resources={"metadata": {"path": str(ROOT / "notebooks")}}).execute()
+        finally:
+            if manager.has_kernel:
+                manager.shutdown_kernel(now=True)
+    nb.validate(doc)
+    nb.write(doc, ROOT / "notebooks/02_punto10_resultados.ipynb")
 
 
 def pdf():

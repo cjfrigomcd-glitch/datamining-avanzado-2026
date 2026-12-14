@@ -1,0 +1,97 @@
+{
+  "adult": {
+    "raw_sha256": "a4278018d4acd4ae523791a20ef433ab6e871ae7b451fd14a050bee756b7cd13",
+    "filas": [
+      {
+        "age": 25,
+        "workclass": "Private",
+        "education-num": 7,
+        "occupation": "Machine-op-inspct",
+        "hours-per-week": 40,
+        "class": "<=50K"
+      },
+      {
+        "age": 38,
+        "workclass": "Private",
+        "education-num": 9,
+        "occupation": "Farming-fishing",
+        "hours-per-week": 50,
+        "class": "<=50K"
+      },
+      {
+        "age": 28,
+        "workclass": "Local-gov",
+        "education-num": 12,
+        "occupation": "Protective-serv",
+        "hours-per-week": 40,
+        "class": ">50K"
+      },
+      {
+        "age": 44,
+        "workclass": "Private",
+        "education-num": 10,
+        "occupation": "Machine-op-inspct",
+        "hours-per-week": 40,
+        "class": ">50K"
+      },
+      {
+        "age": 18,
+        "workclass": null,
+        "education-num": 10,
+        "occupation": null,
+        "hours-per-week": 30,
+        "class": "<=50K"
+      }
+    ]
+  },
+  "ames": {
+    "raw_sha256": "dfe3c1f953fe72fa93d6e1d659439ecea80e22a81b00bcd5dc1989dab5968ba7",
+    "filas": [
+      {
+        "Id": 1,
+        "Neighborhood": "CollgCr",
+        "OverallQual": 7,
+        "GrLivArea": 1710,
+        "YearBuilt": 2003,
+        "PoolQC": null,
+        "SalePrice": 208500
+      },
+      {
+        "Id": 2,
+        "Neighborhood": "Veenker",
+        "OverallQual": 6,
+        "GrLivArea": 1262,
+        "YearBuilt": 1976,
+        "PoolQC": null,
+        "SalePrice": 181500
+      },
+      {
+        "Id": 3,
+        "Neighborhood": "CollgCr",
+        "OverallQual": 7,
+        "GrLivArea": 1786,
+        "YearBuilt": 2001,
+        "PoolQC": null,
+        "SalePrice": 223500
+      },
+      {
+        "Id": 4,
+        "Neighborhood": "Crawfor",
+        "OverallQual": 7,
+        "GrLivArea": 1717,
+        "YearBuilt": 1915,
+        "PoolQC": null,
+        "SalePrice": 140000
+      },
+      {
+        "Id": 5,
+        "Neighborhood": "NoRidge",
+        "OverallQual": 8,
+        "GrLivArea": 2198,
+        "YearBuilt": 2000,
+        "PoolQC": null,
+        "SalePrice": 250000
+      }
+    ]
+  }
+}

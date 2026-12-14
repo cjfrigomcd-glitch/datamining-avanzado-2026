@@ -5,7 +5,9 @@ Adult predice ingreso superior a USD 50.000; Ames predice precio de vivienda.
 
 ## Empezar aquí
 
-**Para leer y comprender:** abrir `notebooks/02_punto10_resultados.ipynb` en Jupyter.
+**Para estudiar en grupo**, descargar [la guía interactiva](reports/Punto10_guia.html) con Download raw file y abrirla en el navegador. Funciona sin conexión. Incluye diccionario, filas reales, código y resultados. El botón Imprimir permite guardarla en A4.
+
+**Para revisar la entrega del punto 10**, abrir [el notebook ejecutado](notebooks/02_punto10_resultados.ipynb) en GitHub o Jupyter. Para volver a ejecutar sus controles se necesita el repositorio completo, incluido MANIFEST.json.
 Sus celdas muestran los resultados guardados; ejecutarlas no vuelve a entrenar.
 El notebook `01_exploracion.ipynb` conserva el trabajo que se hizo paso a paso.
 Es un antecedente sin modificar: contiene una explicación guardada como celda de
@@ -24,7 +26,7 @@ python -m src.punto10 --root ../experimento_nuevo --jobs 3
 En la VM ya preparada, usar `/home/ds/.venv/bin/python` en lugar de `python`.
 Las pruebas pequeñas deben aprobar antes de ejecutar los modelos. La descarga
 inicial necesita Internet. Los entrenamientos pueden tardar varios minutos.
-Los resultados numéricos no se obtienen por ejecutar el notebook lector: los
+Los resultados numéricos no se obtienen por ejecutar el notebook de resultados: los
 produce el tercer comando. `--dataset adult` o `--dataset ames` limita la corrida.
 
 ## El recorrido, en siete pasos
@@ -60,7 +62,7 @@ nuevo, usar una carpeta de salida nueva con `--root ../experimento_nuevo`.
 
 La corrida entregada se ejecutó antes de incorporar el control de huellas:
 se conserva íntegra con su código en `reports/codigo_ejecutado/`. **No se reanuda
-con la versión nueva en esta misma carpeta.** Se consulta con el notebook lector.
+con la versión nueva en esta misma carpeta.** Se consulta con el notebook de resultados.
 Para recalcular, el comando de arriba crea otro experimento sin tocar esta entrega.
 En corridas nuevas, repetir el comando con la misma carpeta reanuda solamente si
 coinciden datos, código y entorno; si ya terminó, no vuelve a entrenar.
