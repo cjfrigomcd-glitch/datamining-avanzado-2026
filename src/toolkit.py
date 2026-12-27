@@ -153,7 +153,7 @@ def evaluate_model(model, X, y, k=5, task="clasificacion", random_state=42, n_jo
     return tabla
 
 
-# EJERCICIO 7: implementación del integrador; aporte específico aún pendiente.
+# EJERCICIO 7: 
 def explain_model(model, X_test, y_test, *, scoring=None, n_repeats=5,
                   random_state=42, n_jobs=1, top_n=20):
     """Recibe un modelo ajustado y datos; devuelve un gráfico de permutación.
