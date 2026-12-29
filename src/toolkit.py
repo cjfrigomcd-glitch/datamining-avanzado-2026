@@ -19,6 +19,8 @@ import numpy as np
 import pandas as pd
 from sklearn.base import is_classifier, is_regressor
 from sklearn.model_selection import KFold, StratifiedKFold, cross_validate
+ # ejericio 6
+from sklearn.metrics import silhouette_score 
 
 
 # ═════════════════════════════════════════════════════════════════════════════
@@ -288,3 +290,42 @@ def explore_2d(X, labels=None, *, random_state=42, perplexity=None):
     fig.pca_variance = pca.explained_variance_ratio_
     fig.perplexity = perplexity
     return fig
+
+
+# =====================================================================
+# EJERCICIO 6 - profile_clusters
+# Autora: Alexandra Cremydas
+# La usan: Ejercicio 6 (Alexandra Cremydas)
+# =====================================================================
+def profile_clusters(X, labels, X_metric=None):
+    """Resume cada grupo en unidades reales y calcula la silueta.
+
+    Recibe:
+        X: tabla original sin escalar.
+        labels: grupo asignado a cada fila.
+        X_metric: datos opcionales (ej. X_scaled) para medir la silueta.
+
+    Devuelve:
+        (tabla_resumen, desvios_pct, silhouette_global):
+            - tabla_resumen: tamaño y promedios reales por cluster.
+            - desvios_pct: % de diferencia de cada cluster vs. el total.
+            - silhouette_global: puntaje general de separación de clusters.
+    """
+    X_df = pd.DataFrame(X).reset_index(drop=True)
+    labels_s = pd.Series(labels).reset_index(drop=True)
+
+    medias_grupo = X_df.groupby(labels_s).mean(numeric_only=True)
+    conteos = labels_s.value_counts().rename("n_clientes")
+    tabla_resumen = pd.concat([conteos, medias_grupo], axis=1)
+    tabla_resumen.index.name = "cluster"
+
+    media_global = X_df.mean(numeric_only=True)
+    desvios_pct = ((medias_grupo.subtract(media_global, axis=1)).div(media_global, axis=1)) * 100
+
+    if X_metric is None:
+        base_sil = X_df.select_dtypes(include=[np.number])
+    else:
+        base_sil = X_metric
+    silhouette_global = float(silhouette_score(base_sil, labels_s))
+
+    return tabla_resumen, desvios_pct, silhouette_global
