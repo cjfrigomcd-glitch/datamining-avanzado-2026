@@ -295,33 +295,41 @@ def explore_2d(X, labels=None, *, random_state=42, perplexity=None):
 # =====================================================================
 # EJERCICIO 6 - profile_clusters
 # Autora: Alexandra Cremydas
-# La usan: Ejercicio 6 (Alexandra Cremydas)
 # =====================================================================
+
 def profile_clusters(X, labels, X_metric=None):
-    """Resume cada grupo en unidades reales y calcula la silueta.
+    """Resume cada grupo con los datos originales (sin escalar).
 
-    Recibe:
-        X: tabla original sin escalar.
-        labels: grupo asignado a cada fila.
-        X_metric: datos opcionales (ej. X_scaled) para medir la silueta.
+    Entradas:
+        X: tabla original con gastos reales (sin escalar).
+        labels: grupo asignado a cada cliente.
+        X_metric: datos escalados (ej. X_scaled) para la silueta; si se omite,
+            usa las columnas numéricas de X.
 
-    Devuelve:
-        (tabla_resumen, desvios_pct, silhouette_global):
-            - tabla_resumen: tamaño y promedios reales por cluster.
-            - desvios_pct: % de diferencia de cada cluster vs. el total.
-            - silhouette_global: puntaje general de separación de clusters.
+    Salida:
+        (tabla_resumen, desvios_pct, silhouette_global): clientes y promedios
+        por grupo, % de desvío frente al total y silueta general.
     """
+
+
+    # Normaliza índices para alinear filas de X y labels sin desfasajes
     X_df = pd.DataFrame(X).reset_index(drop=True)
     labels_s = pd.Series(labels).reset_index(drop=True)
 
+    # (a) Promedio por variable en cada cluster (en unidades originales)
     medias_grupo = X_df.groupby(labels_s).mean(numeric_only=True)
+    # Cuenta cuántos clientes cae en cada cluster
     conteos = labels_s.value_counts().rename("n_clientes")
+    # Une cantidad de clientes y promedios en una sola tabla
     tabla_resumen = pd.concat([conteos, medias_grupo], axis=1)
     tabla_resumen.index.name = "cluster"
 
+    # (b) Promedio general de todo el dataset para calcular desvíos relativos
     media_global = X_df.mean(numeric_only=True)
+    # Calcula ((media_grupo - media_global) / media_global) * 100
     desvios_pct = ((medias_grupo.subtract(media_global, axis=1)).div(media_global, axis=1)) * 100
 
+    # (c) Coeficiente de silueta global
     if X_metric is None:
         base_sil = X_df.select_dtypes(include=[np.number])
     else:
