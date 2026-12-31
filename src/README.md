@@ -12,8 +12,8 @@ from src.toolkit import evaluate_model, explain_model
 | `explain_model` | 7 | Julian Frigo | ✅ Lista |
 | `plot_learning_curves` | 1 | Juan Pressacco | ✅ Lista |
 | `explore_2d` | 5 | Juan Pressacco | ✅ Lista |
-| `profile_clusters` | 6 | Alexandra Cremydas | Pendiente |
-| Algoritmo genético (nombre a definir) | 8 | Alexandra Cremydas | Pendiente |
+| `profile_clusters` | 6 | Alexandra Cremydas | ✅ Lista |
+| [Algoritmo genético binario](../notebooks/08_AG.ipynb) | 8 | Alexandra Cremydas | Implementado en el notebook |
 
 **Reglas del grupo**
 - Cada función tiene un docstring que dice qué recibe y qué devuelve. Se ve con `help(nombre_de_la_funcion)`.
